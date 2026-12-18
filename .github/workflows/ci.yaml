@@ -47,6 +47,8 @@ jobs:
         run: mvn package
 
 
+
+      
       - name: Configure Maven settings.xml for Nexus
         run: |
           mkdir -p ~/.m2
@@ -61,10 +63,11 @@ jobs:
             </servers>
           </settings>
           EOF
-          
+
       - name: Upload Artifact to Nexus
-        run: mvn deploy -DaltDeploymentRepository=nexus::default::${{ secrets.NEXUS_REPO_URL }}
-        
+        run: |
+          mvn deploy -DaltDeploymentRepository=nexus::${{ secrets.NEXUS_URL }}
+  
 
 
 
