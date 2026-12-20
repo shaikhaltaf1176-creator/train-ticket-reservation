@@ -25,6 +25,9 @@ jobs:
           distribution: temurin
           java-version: '17'
           cache: maven
+          server-id: nexus
+          server-username: NEXUS_USERNAME
+          server-password: NEXUS_PASSWORD
 
 
       # 3. Validate
@@ -63,12 +66,13 @@ jobs:
             -Dsonar.token=$SONAR_TOKEN
 
 
-      # Upload JAR to Nexus
+      # Upload war to nexus
       - name: Upload Artifact to Nexus
         env:
-          NEXUS_USERNAME: ${{ secrets.NEXUS_USERNAME }}
-          NEXUS_PASSWORD: ${{ secrets.NEXUS_PASSWORD }}
-        run: mvn deploy -DskipTests
+          NEXUS_URL: ${{ secrets.NEXUS_URL }}
+        run: |
+          mvn deploy -DskipTests \
+            -DaltDeploymentRepository=nexus::${NEXUS_URL}
 
   
 
