@@ -25,9 +25,6 @@ jobs:
           distribution: temurin
           java-version: '17'
           cache: maven
-          server-id: nexus
-          server-username: NEXUS_USERNAME
-          server-password: NEXUS_PASSWORD
 
 
       # 3. Validate
@@ -49,10 +46,6 @@ jobs:
       - name: Package
         run: mvn package
 
-
-
-      
-
       # SonarQube Analysis
       - name: SonarQube Scan
         env:
@@ -66,14 +59,19 @@ jobs:
             -Dsonar.token=$SONAR_TOKEN
 
 
-      # Upload war to nexus
-      - name: Upload Artifact to Nexus
+      - name: Upload WAR to Nexus via REST API
         env:
+          NEXUS_USER: ${{ secrets.NEXUS_USERNAME }}
+          NEXUS_PASS: ${{ secrets.NEXUS_PASSWORD }}
           NEXUS_URL: ${{ secrets.NEXUS_URL }}
         run: |
-          mvn deploy -DskipTests \
-            -DaltDeploymentRepository=nexus::${NEXUS_URL}
-
+          curl -v -u "$NEXUS_USER:$NEXUS_PASS" \
+            -X POST "$NEXUS_URL/service/rest/v1/components?repository=maven-releases" \
+            -F "maven2.groupId=com.example" \
+            -F "maven2.artifactId=my-web-app" \
+            -F "maven2.version=1.0.0" \
+            -F "maven2.asset1=@./target/my-web-app.war" \
+            -F "maven2.asset1.extension=war"
   
 
 
