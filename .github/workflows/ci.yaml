@@ -49,24 +49,17 @@ jobs:
 
 
       
-      - name: Configure Maven settings.xml for Nexus
+      - name: SonarQube Scan
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL }}
         run: |
-          mkdir -p ~/.m2
-          cat <<EOF > ~/.m2/settings.xml
-          <settings>
-            <servers>
-              <server>
-                <id>nexus</id>
-                <username>${{ secrets.NEXUS_USERNAME }}</username>
-                <password>${{ secrets.NEXUS_PASSWORD }}</password>
-              </server>
-            </servers>
-          </settings>
-          EOF
-
-      - name: Upload Artifact to Nexus
-        run: |
-          mvn deploy -DaltDeploymentRepository=nexus::${{ secrets.NEXUS_URL }}
+          mvn sonar:sonar \
+            -Dsonar.projectKey=spring-petclinic \
+            -Dsonar.projectName=Spring-PetClinic \
+            -Dsonar.host.url=$SONAR_HOST_URL \
+            -Dsonar.token=$SONAR_TOKEN \
+            -Dsonar.coverage.jacoco.xmlReportPaths=target/site/jacoco/jacoco.xml
   
 
 
