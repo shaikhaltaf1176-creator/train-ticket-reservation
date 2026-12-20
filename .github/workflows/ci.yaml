@@ -82,11 +82,45 @@ jobs:
           NEXUS_USERNAME: ${{ secrets.NEXUS_USERNAME }}
           NEXUS_PASSWORD: ${{ secrets.NEXUS_PASSWORD }}
 
-      - name: Upload WAR to Nexus
+      - name: Download WAR from Nexus
         run: |
-          mvn deploy -DskipTests \
-          -DaltDeploymentRepository=nexus-snapshots::http://16.179.125.82:8081/repository/maven-snapshots/
+            mvn org.apache.maven.plugins:maven-dependency-plugin:3.8.1:get \
+            -Dartifact=TrainBook:TrainBook:1.0.0-SNAPSHOT:war \
+            -DremoteRepositories=nexus-snapshots::default::http://16.179.125.82:8081/repository/maven-snapshots/ \
+            -Dtransitive=false
 
+            mvn org.apache.maven.plugins:maven-dependency-plugin:3.8.1:copy \
+            -Dartifact=TrainBook:TrainBook:1.0.0-SNAPSHOT:war \
+            -DoutputDirectory=deployment \
+            -Dmdep.stripVersion=true
+
+
+      - name: Configure SSH
+        run: |
+          mkdir -p ~/.ssh
+            echo "${{ secrets.EC2_SSH_KEY }}" > ~/.ssh/deploy_key
+            chmod 600 ~/.ssh/deploy_key
+            ssh-keyscan -H "$EC2_HOST" >> ~/.ssh/known_hosts
+        env:
+            EC2_HOST: ${{ secrets.EC2_HOST }}
+
+      - name: Copy WAR to EC2
+        run: |
+          scp -i ~/.ssh/deploy_key \
+            deployment/TrainBook.war \
+            $EC2_USERNAME@$EC2_HOST:/tmp/TrainBook.war
+        env:
+          EC2_USERNAME: ${{ secrets.EC2_USERNAME }}
+          EC2_HOST: ${{ secrets.EC2_HOST }}
+
+      - name: Deploy to Tomcat
+        run: |
+          ssh -i ~/.ssh/deploy_key \
+            $EC2_USERNAME@$EC2_HOST \
+            "sudo cp /tmp/TrainBook.war /opt/tomcat/webapps/TrainBook.war"
+        env:
+          EC2_USERNAME: ${{ secrets.EC2_USERNAME }}
+          EC2_HOST: ${{ secrets.EC2_HOST }}
   
 
 
