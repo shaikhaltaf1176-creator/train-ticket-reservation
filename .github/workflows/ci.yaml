@@ -59,19 +59,31 @@ jobs:
             -Dsonar.token=$SONAR_TOKEN
 
 
-      - name: Upload WAR to Nexus via REST API
+
+      # Upload WAR to Nexus
+      - name: Upload Artifact to Nexus
         env:
           NEXUS_USER: ${{ secrets.NEXUS_USERNAME }}
           NEXUS_PASS: ${{ secrets.NEXUS_PASSWORD }}
           NEXUS_URL: ${{ secrets.NEXUS_URL }}
         run: |
-          curl -v -u "$NEXUS_USER:$NEXUS_PASS" \
-            -X POST "$NEXUS_URL/service/rest/v1/components?repository=maven-releases" \
-            -F "maven2.groupId=com.example" \
-            -F "maven2.artifactId=my-web-app" \
-            -F "maven2.version=1.0.0" \
-            -F "maven2.asset1=@./target/my-web-app.war" \
-            -F "maven2.asset1.extension=war"
+          echo "Checking generated artifact..."
+
+          ls -lh target/*.war
+
+          WAR_FILE=$(find target -maxdepth 1 -name "*.war" | head -n 1)
+
+          if [ -z "$WAR_FILE" ]; then
+            echo "WAR file not found!"
+            exit 1
+          fi
+
+          echo "Uploading: $WAR_FILE"
+
+          curl -f -v -u "$NEXUS_USER:$NEXUS_PASS" \
+            --upload-file "$WAR_FILE" \
+            "$NEXUS_URL/TrainBook/1.0.0-SNAPSHOT/TrainBook-1.0.0-SNAPSHOT.war"
+
   
 
 
