@@ -83,7 +83,9 @@ jobs:
           NEXUS_PASSWORD: ${{ secrets.NEXUS_PASSWORD }}
 
       - name: Upload WAR to Nexus
-        run: mvn deploy -DskipTests
+        run: |
+          mvn deploy -DskipTests \
+          -DaltDeploymentRepository=nexus-snapshots::http://16.179.125.82:8081/repository/maven-snapshots/
 
   
 
